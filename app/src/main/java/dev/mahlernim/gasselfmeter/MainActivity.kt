@@ -142,8 +142,8 @@ class MainActivity : ComponentActivity() {
 private sealed interface Confirmation {
     data object Erase : Confirmation
     data object Meter : Confirmation
-    data class DeletePeriod(val period: UsagePeriod) : Confirmation
-    data class DeleteObservation(val observation: Observation) : Confirmation
+    data class DeletePeriod(val period: UsagePeriod, val context: HistoryContext) : Confirmation
+    data class DeleteObservation(val observation: Observation, val context: HistoryContext) : Confirmation
 }
 
 @Composable fun GasApp(vm: GasViewModel = viewModel(), destination: Int? = null, onDestinationHandled: () -> Unit = {}) {
@@ -276,7 +276,7 @@ private sealed interface Confirmation {
                         notification.launch(Manifest.permission.POST_NOTIFICATIONS)
                     } else vm.setSubmissionSettings(settings)
                 })
-                2 -> HistoryPage(data, { addHistory = true }, { period -> editingStart = period.start }, { period -> confirmation = Confirmation.DeletePeriod(period) }, { observation -> confirmation = Confirmation.DeleteObservation(observation) })
+                2 -> HistoryPage(data, { addHistory = true }, { period -> editingStart = period.start }, { period -> confirmation = Confirmation.DeletePeriod(period, HistoryContext(data.profile)) }, { observation -> confirmation = Confirmation.DeleteObservation(observation, HistoryContext(data.profile)) })
                 3 -> SettingsPage(data, {
                     notificationPurpose = "calibration"
                     if (Build.VERSION.SDK_INT >= 33) notification.launch(Manifest.permission.POST_NOTIFICATIONS)
@@ -368,8 +368,8 @@ private sealed interface Confirmation {
                 when (action) {
                     Confirmation.Meter -> vm.resetMeter { error -> actionError = error; if (error == null) { tab = 0; confirmation = null } }
                     Confirmation.Erase -> { vm.erase(); tab = 0; confirmation = null }
-                    is Confirmation.DeletePeriod -> vm.deletePeriod(action.period, finish)
-                    is Confirmation.DeleteObservation -> vm.deleteObservation(action.observation, finish)
+                    is Confirmation.DeletePeriod -> vm.deletePeriod(action.period, action.context, finish)
+                    is Confirmation.DeleteObservation -> vm.deleteObservation(action.observation, action.context, finish)
                 }
             }, enabled = !vm.busy) { Text(if (action == Confirmation.Meter) "새로 시작" else "삭제") } },
             dismissButton = { TextButton(onClick = { confirmation = null }, enabled = !vm.busy) { Text("취소") } })

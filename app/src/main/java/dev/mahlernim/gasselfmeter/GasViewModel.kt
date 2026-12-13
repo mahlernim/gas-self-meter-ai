@@ -166,17 +166,11 @@ class GasViewModel(app: Application) : AndroidViewModel(app) {
         }
         message = "사용 이력을 수정했어요."
     }
-    fun deletePeriod(period: UsagePeriod, onResult: (String?) -> Unit = {}) = attempt(onResult) {
-        mutateStored { latest ->
-            check(period in latest.periods) { "이 사용 이력이 이미 변경되었어요. 목록을 다시 확인해 주세요." }
-            latest.copy(periods = latest.periods - period)
-        }
+    fun deletePeriod(period: UsagePeriod, context: HistoryContext, onResult: (String?) -> Unit) = attempt(onResult) {
+        mutateStored { latest -> context.removePeriod(latest, period) }
     }
-    fun deleteObservation(observation: Observation, onResult: (String?) -> Unit = {}) = attempt(onResult) {
-        mutateStored { latest ->
-            check(observation in latest.observations) { "이 실측 기록이 이미 변경되었어요. 목록을 다시 확인해 주세요." }
-            latest.copy(observations = latest.observations - observation)
-        }
+    fun deleteObservation(observation: Observation, context: HistoryContext, onResult: (String?) -> Unit) = attempt(onResult) {
+        mutateStored { latest -> context.removeObservation(latest, observation) }
     }
     fun resetMeter(onResult: (String?) -> Unit = {}) = attempt(onResult) {
         save(data.copy(profile = data.profile.copy(meter = "manual-${UUID.randomUUID()}", plannedDate = null)))
